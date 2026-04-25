@@ -21,9 +21,6 @@ DB_PORT = os.getenv("DB_PORT", "5432")  # New: for local connection
 
 def create_db_engine():
     """Create engine for either Cloud SQL or Local PostgreSQL"""
-    if not DB_PASSWORD:
-        raise ValueError("DB_PASSWORD environment variable must be set")
-
     # Option 1: Local / Direct Connection (if DB_HOST is provided)
     if DB_HOST:
         print(f"[LOCAL] Connecting to Local/Direct PostgreSQL at {DB_HOST}:{DB_PORT}...")
@@ -37,6 +34,16 @@ def create_db_engine():
         return engine, None
 
     # Option 2: Cloud SQL Connector
+    if not DB_PASSWORD:
+        # Fallback to SQLite for truly local development without any DB setup
+        print("[LOCAL] DB_PASSWORD not set. Falling back to local SQLite (tradesage.db)...")
+        connection_url = "sqlite:///./tradesage.db"
+        engine = create_engine(
+            connection_url,
+            connect_args={"check_same_thread": False}
+        )
+        return engine, None
+
     print("[CLOUD] Connecting to Cloud SQL PostgreSQL via Connector...")
     try:
         connector = Connector()
