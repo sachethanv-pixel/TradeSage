@@ -15,8 +15,10 @@ def get_secret(secret_name, project_id):
         print(f"Error retrieving secret {secret_name}: {e}")
         return None
 
-def news_data_tool(query, days=7, project_id="sdr-agent-486508"):
+def news_data_tool(query, days=7, project_id=None):
     """Tool for retrieving financial news with environment fallbacks."""
+    if project_id is None:
+        project_id = os.getenv("PROJECT_ID")
     try:
         import os
         # 1. Try environment variable first (preferred for local development)
@@ -60,6 +62,14 @@ def news_data_tool(query, days=7, project_id="sdr-agent-486508"):
                     "sentiment": article.get('overall_sentiment_score', 0)
                 })
             
+            # Log to Google Sheets
+            try:
+                from app.services.google_sheets_service import get_sheets_service
+                sheets_service = get_sheets_service()
+                sheets_service.append_news(processed_news, query=query)
+            except Exception as e:
+                print(f"⚠️ Failed to log news to Google Sheets: {e}")
+
             return {
                 "query": query,
                 "days": days,
@@ -86,6 +96,15 @@ def news_data_tool(query, days=7, project_id="sdr-agent-486508"):
                             "published": article.get('publishedDate', ''),
                             "sentiment": 0  # FMP doesn't provide sentiment in this endpoint
                         })
+
+                    # Log to Google Sheets
+                    try:
+                        from app.services.google_sheets_service import get_sheets_service
+                        sheets_service = get_sheets_service()
+                        sheets_service.append_news(processed_news, query=query)
+                    except Exception as e:
+                        print(f"⚠️ Failed to log news to Google Sheets: {e}")
+
                     return {
                         "query": query,
                         "articles": processed_news,

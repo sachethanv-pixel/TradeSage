@@ -14,7 +14,7 @@ else:
     print("[LOG] No .env file found, relying on system environment variables.")
 
 # Check CRITICAL API keys
-keys_to_check = ["ALPHA_VANTAGE_API_KEY", "FMP_API_KEY", "NEWS_API_KEY", "PROJECT_ID"]
+keys_to_check = ["ALPHA_VANTAGE_API_KEY", "FMP_API_KEY", "NEWS_API_KEY", "PROJECT_ID", "GOOGLE_SHEET_ID"]
 for key in keys_to_check:
     val = os.getenv(key)
     status = "[PRESENT]" if val else "[MISSING]"

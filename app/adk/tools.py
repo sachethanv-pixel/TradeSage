@@ -148,19 +148,38 @@ def smart_money_tool(instrument: str) -> Dict[str, Any]:
         return {"status": "error", "error": str(e)}
 
 def hybrid_research_tool(hypothesis: str, instruments: List[str]) -> Dict[str, Any]:
-    """Perform hybrid research combining internal historical data (RAG) and real-time APIs."""
+    """Perform hybrid research combining internal historical data (RAG), Google Sheets news, and real-time APIs."""
     try:
         from app.services.hybrid_rag_service import hybrid_research
+        from app.services.sheets_rag_service import get_sheets_rag_service
         import asyncio
         
         # Run the async research method in a synchronous wrapper for tool compatibility
-        # Note: In a production FastAPI environment, we should ideally use the async version
-        # but ADK tools are typically sync wrappers.
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
+
+        # Run standard hybrid research
         result = loop.run_until_complete(hybrid_research(hypothesis, instruments))
-        loop.close()
         
+        # Run Google Sheets RAG research
+        try:
+            sheets_rag_service = get_sheets_rag_service()
+            sheets_results = loop.run_until_complete(sheets_rag_service.search_news_from_sheets(hypothesis))
+
+            # Integrate sheets results into the main result
+            if sheets_results:
+                if "research_data" in result:
+                    result["research_data"]["sheets_rag_insights"] = sheets_results
+                    # Append to merged analysis
+                    analysis = result["research_data"].get("merged_analysis", "")
+                    analysis += "\n\n📄 **Insights from Google Sheets News:**\n"
+                    for item in sheets_results[:2]:
+                        analysis += f"- {item['title']} (Source: {item['source']})\n"
+                    result["research_data"]["merged_analysis"] = analysis
+        except Exception as e:
+            print(f"⚠️ Sheets RAG integration failed: {e}")
+
+        loop.close()
         return result
     except Exception as e:
         return {

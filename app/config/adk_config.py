@@ -4,7 +4,7 @@ from typing import Dict, Any
 
 # ADK Configuration
 ADK_CONFIG = {
-    "project_id": os.getenv("PROJECT_ID", "sdr-agent-486508"),
+    "project_id": os.getenv("PROJECT_ID"),
     "location": os.getenv("REGION", "us-central1"),
     "model": "gemini-2.0-flash",
     "use_vertex_ai": True,
